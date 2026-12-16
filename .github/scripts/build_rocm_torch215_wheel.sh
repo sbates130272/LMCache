@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the LMCache ROCm/HIP wheel against AMD's ROCm 10.2 / torch 2.15 build.
 #
-# Runs inside ubuntu:22.04. The toolchain is AMD's pip ROCm SDK: rocm[devel]
+# Runs inside ubuntu:24.04. The toolchain is AMD's pip ROCm SDK: rocm[devel]
 # adds hipcc, the LLVM tools and the headers to the runtime that torch already
 # depends on. No GPU is required to compile.
 #
@@ -24,10 +24,13 @@ export MAX_JOBS="${MAX_JOBS:-$(nproc)}"
 
 REPO_ROOT=$(cd -- "${SCRIPT_DIR}/../.." && pwd)
 
-"${SCRIPT_DIR}/setup_rocm_torch_env.sh"
-PY="python${PYTHON_VERSION}"
+VENV=/opt/venv
+"${SCRIPT_DIR}/setup_rocm_torch_env.sh" "${VENV}"
+PY="${VENV}/bin/python"
+# rocm-sdk, and the patchelf that auditwheel runs, are installed here.
+export PATH="${VENV}/bin:${PATH}"
 
-apt-get install -y -q --no-install-recommends build-essential git
+apt-get install -y -q --no-install-recommends build-essential curl git
 "${PY}" -m pip install --no-cache-dir \
     --index-url "${ROCM_WHEEL_INDEX}" "${ROCM_SDK_DEVEL_SPEC}"
 # The devel package ships as an archive; this unpacks it next to the runtime.

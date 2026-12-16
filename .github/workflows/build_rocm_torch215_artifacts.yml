@@ -5,7 +5,7 @@ name: Build ROCm Torch 2.15 Artifacts
 #
 # AMD publishes torch for ROCm 10.x on its own wheel index, next to ROCm itself
 # as pip packages, and the upstream vLLM ROCm image is built from them. The
-# wheel is therefore built in plain ubuntu:22.04 with rocm[devel] from that
+# wheel is therefore built in plain ubuntu:24.04 with rocm[devel] from that
 # index, then smoke-tested in a second container that holds only what
 # `pip install torch` gives a user.
 #
@@ -24,7 +24,7 @@ on:
 
 env:
     LC_ALL: en_US.UTF-8
-    BUILD_IMAGE: ubuntu:22.04
+    BUILD_IMAGE: ubuntu:24.04
     ROCM_WHEEL_INDEX: https://stable.repo.amd.com/rocm/whl-next/
     # One ABI tuple. The wheel links torch and the HIP runtime as external
     # dependencies, so these move together: the install specs, the versions the
@@ -36,7 +36,7 @@ env:
     EXPECTED_HIP_VERSION: "7.17.26434"
     EXPECTED_ROCM_VERSION: "10.2.0"
     EXPECTED_CXX11_ABI: "1"
-    MANYLINUX_PLATFORM: manylinux_2_35_x86_64
+    MANYLINUX_PLATFORM: manylinux_2_39_x86_64
     # Instinct (gfx942: MI300X/MI325X, gfx950: MI350X/MI355X, gfx1250: MI455X)
     # and Radeon (gfx1151: Strix Halo, gfx1201: RX 9070 series).
     PYTORCH_ROCM_ARCH: gfx942;gfx950;gfx1250;gfx1151;gfx1201
@@ -124,8 +124,8 @@ jobs:
                     -v "${PWD}/.github/scripts:/scripts:ro" \
                     "${BUILD_IMAGE}" bash -c '
                       set -euo pipefail
-                      /scripts/setup_rocm_torch_env.sh
-                      py="python${PYTHON_VERSION}"
+                      /scripts/setup_rocm_torch_env.sh /opt/venv
+                      py=/opt/venv/bin/python
                       # Minimal dependencies needed to import the native and ATOM
                       # integration modules; never resolve the unpinned torch
                       # dependency from the wheel metadata. numba selects a

@@ -1,11 +1,13 @@
 #!/bin/bash
-# Install a deadsnakes CPython and AMD's ROCm torch into ubuntu:22.04.
+# Create a virtual environment holding AMD's ROCm torch, in ubuntu:24.04.
 #
 # AMD publishes torch for ROCm 10.x on its own wheel index, next to ROCm itself
 # as pip packages. torch depends on rocm[libraries], so installing it brings the
-# HIP runtime with it: after this script the container holds what a user gets
-# from `pip install torch --index-url <AMD index>`. The upstream vLLM ROCm image
-# is built from the same packages.
+# HIP runtime with it: the environment holds what a user gets from
+# `pip install torch --index-url <AMD index>`. The upstream vLLM ROCm image is
+# built from the same packages.
+#
+# Usage: setup_rocm_torch_env.sh VENV_DIR
 #
 # Env:
 #   PYTHON_VERSION    CPython minor to install   (e.g. 3.12)
@@ -13,17 +15,22 @@
 #   TORCH_ROCM_SPEC   exact torch requirement    (e.g. torch==2.15.0+rocm10.2.0)
 set -euxo pipefail
 
+venv_dir="${1:?usage: setup_rocm_torch_env.sh VENV_DIR}"
 : "${PYTHON_VERSION:?}" "${ROCM_WHEEL_INDEX:?}" "${TORCH_ROCM_SPEC:?}"
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q --no-install-recommends \
-    software-properties-common curl ca-certificates
+    software-properties-common ca-certificates
+# Ubuntu 24.04 ships CPython 3.12 itself; deadsnakes provides the other minors.
 add-apt-repository -y ppa:deadsnakes/ppa
 apt-get update -q
 apt-get install -y -q --no-install-recommends \
-    "python${PYTHON_VERSION}" "python${PYTHON_VERSION}-dev"
-curl -sS https://bootstrap.pypa.io/get-pip.py | "python${PYTHON_VERSION}"
+    "python${PYTHON_VERSION}" "python${PYTHON_VERSION}-dev" \
+    "python${PYTHON_VERSION}-venv"
 
-"python${PYTHON_VERSION}" -m pip install --no-cache-dir \
+# The distribution marks its interpreters as externally managed, so pip refuses
+# to install into them.
+"python${PYTHON_VERSION}" -m venv "${venv_dir}"
+"${venv_dir}/bin/python" -m pip install --no-cache-dir \
     --index-url "${ROCM_WHEEL_INDEX}" "${TORCH_ROCM_SPEC}"
