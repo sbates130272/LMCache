@@ -24,7 +24,8 @@ on:
 
 env:
     LC_ALL: en_US.UTF-8
-    BUILD_IMAGE: ubuntu:24.04
+    # TEMPORARY, fork validation only: Docker Hub is rejecting runner pulls.
+    BUILD_IMAGE: public.ecr.aws/docker/library/ubuntu:24.04
     ROCM_WHEEL_INDEX: https://stable.repo.amd.com/rocm/whl-next/
     # One ABI tuple. The wheel links torch and the HIP runtime as external
     # dependencies, so these move together: the install specs, the versions the
