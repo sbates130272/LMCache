@@ -106,8 +106,7 @@ def _validate_gpu_kernels() -> None:
     """Run small LMCache D2H and H2D HIP kernel transfers."""
     # First Party
     from lmcache.v1.common.utils import make_page_buffer_shape_desc
-    from lmcache.v1.platform.native_block_transfer import transfer_with_address_kernel
-    import lmcache.cuda_ops  # noqa: PLC0415
+    from lmcache.v1.platform import resolve_device_ops
     import lmcache.lmcache_native as native
 
     blocks, block_size, heads, head_size = 2, 16, 2, 8
@@ -120,12 +119,12 @@ def _validate_gpu_kernels() -> None:
     host = torch.empty(
         (2, 1, block_size, heads, head_size), pin_memory=True, dtype=pages.dtype
     )
+    ops = resolve_device_ops(pages.device.type)
 
     def transfer(
         pool: torch.Tensor, block: int, direction: native.TransferDirection
     ) -> None:
-        transfer_with_address_kernel(
-            lmcache.cuda_ops.multi_layer_block_kv_transfer,
+        ops.multi_layer_block_kv_transfer(
             [pool],
             [host],
             [block],
