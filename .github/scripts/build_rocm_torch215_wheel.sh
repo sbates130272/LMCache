@@ -68,6 +68,11 @@ find csrc -name '*.hip' -delete 2>/dev/null || true
 
 export BUILD_WITH_HIP=1
 export CXX=hipcc
+# By default hipcc also compiles .cpp files for the GPU targets. They hold no
+# device code, and that pass rejects x86-only flags such as -fcf-protection,
+# which the distribution's Python can add. The .hip kernel sources are still
+# compiled for the GPU.
+export HIP_COMPILE_CXX_AS_HIP=0
 . tools/ensure_rust.sh
 "${PY}" setup.py bdist_wheel --dist-dir=dist_rocm_torch215_raw
 

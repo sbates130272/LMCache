@@ -28,6 +28,11 @@ apt-get update -q
 apt-get install -y -q --no-install-recommends \
     "python${PYTHON_VERSION}" "python${PYTHON_VERSION}-dev" \
     "python${PYTHON_VERSION}-venv"
+# The system libraries AMD's ROCm wheels load: the runtime half of TheRock's
+# dockerfiles/install_rocm_deps.sh. libgomp1 comes with build-essential there,
+# and torch cannot be imported without it.
+apt-get install -y -q --no-install-recommends \
+    libgomp1 libelf1t64 libnuma1 libunwind8 libncurses6 libdw1t64 libssl3t64 kmod
 
 # The distribution marks its interpreters as externally managed, so pip refuses
 # to install into them.
